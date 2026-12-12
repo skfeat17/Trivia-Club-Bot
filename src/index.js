@@ -5,6 +5,7 @@ const http = require("http");
 const {
     Client,
     Collection,
+    EmbedBuilder,
     Events,
     GatewayIntentBits,
     MessageFlags,
@@ -163,6 +164,33 @@ client.on(
             if (
                 interaction.isChatInputCommand()
             ) {
+                if (interaction.commandName === "ping") {
+                    const start = Date.now();
+                    await interaction.deferReply();
+
+                    const responseTime = Date.now() - start;
+                    const apiLatency = Math.round(client.ws.ping);
+                    const embed = new EmbedBuilder()
+                        .setColor(0x5865F2)
+                        .setTitle("🏓 Pong!")
+                        .addFields(
+                            {
+                                name: "⚡ Response Time",
+                                value: `\`${responseTime}ms\``,
+                                inline: true,
+                            },
+                            {
+                                name: "📡 Gateway Latency",
+                                value: `\`${apiLatency}ms\``,
+                                inline: true,
+                            }
+                        )
+                        .setTimestamp();
+
+                    await interaction.editReply({ embeds: [embed] });
+                    return;
+                }
+
                 if (interaction.commandName === "leaderboard") {
                     await handleLeaderboardCommand(interaction);
                     return;

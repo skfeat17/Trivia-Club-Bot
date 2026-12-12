@@ -3,6 +3,7 @@ require("dotenv").config();
 const {
     REST,
     Routes,
+    SlashCommandBuilder,
 } = require("discord.js");
 
 const {
@@ -30,6 +31,10 @@ const {
     leaderboardCommand,
 } = require("./src/services/leaderboard");
 const commands = [
+    new SlashCommandBuilder()
+        .setName("ping")
+        .setDescription("Check the bot response time and gateway latency")
+        .toJSON(),
     triviaCommand.toJSON(),
     cooldownCommand.toJSON(),
     statsCommand.toJSON(),
