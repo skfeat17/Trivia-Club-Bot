@@ -39,6 +39,7 @@ const {
     handleTriviaStartButton,
     handleTriviaAnswer,
 } = require("./services/interactionService");
+const { manageCommand, handleManageCommand } = require("./services/manage");
 
 const {
     handlePaymentButton,
@@ -81,6 +82,7 @@ client.commands.set(
     statsCommand
 );
 client.commands.set("leaderboard", leaderboardCommand);
+client.commands.set("manage", manageCommand);
 /*
 |--------------------------------------------------------------------------
 | OPTIONAL HOSTING HTTP SERVER
@@ -205,6 +207,11 @@ client.on(
                 }
                 if (interaction.commandName === "giveaway") {
                     await handleGiveawayCommand(interaction);
+                    return;
+                }
+
+                if (interaction.commandName === "manage") {
+                    await handleManageCommand(interaction);
                     return;
                 }
 

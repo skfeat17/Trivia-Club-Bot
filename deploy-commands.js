@@ -30,6 +30,7 @@ const {
 const {
     leaderboardCommand,
 } = require("./src/services/leaderboard");
+const { manageCommand } = require("./src/services/manage");
 const commands = [
     new SlashCommandBuilder()
         .setName("ping")
@@ -40,6 +41,7 @@ const commands = [
     statsCommand.toJSON(),
     giveawayCommand.toJSON(),
         leaderboardCommand.toJSON(),
+    manageCommand.toJSON(),
     // dropCommand.toJSON(),
     // domainCommand.toJSON()
 ];

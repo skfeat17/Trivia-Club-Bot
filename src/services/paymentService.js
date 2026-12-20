@@ -18,6 +18,9 @@ const {
 } = require("./COMMAND_ACCESS");
 
 const MORA_EMOJI = "<:mora:1503931162525962333>";
+const ROBUX_EMOJI = "<:robux:1504292492932022415>";
+const LOADING_EMOJI = "<a:loading:1505354341396250744>";
+const NITRO_EMOJI = "<a:nitro:1504293035813634218>";
 const PAYMENT_CHANNEL_URL = process.env.PAYMENT_CHANNEL_URL;
 
 function createTransactionId() {
@@ -34,8 +37,8 @@ function buildPaymentEmbed(transaction) {
         .setColor(isPaid ? 0x57F287 : 0xED4245)
         .setTitle(
             isPaid
-                ? "💰 TRANSACTION COMPLETED"
-                : "💰 PENDING TRANSACTION"
+                ? `${NITRO_EMOJI} TRANSACTION COMPLETED`
+                : `${LOADING_EMOJI} PENDING TRANSACTION`
         )
         .addFields(
             {
@@ -54,8 +57,8 @@ function buildPaymentEmbed(transaction) {
                 inline: true,
             },
             {
-                name: "Reward",
-                value: `**${transaction.reward} Mora**`,
+                name: `${ROBUX_EMOJI} Reward`,
+                value: `**${transaction.reward} ${MORA_EMOJI} Mora**`,
                 inline: true,
             },
             {

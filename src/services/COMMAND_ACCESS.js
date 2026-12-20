@@ -34,6 +34,11 @@ const COMMAND_ACCESS = {
             process.env.STAFF_USER_IDS
         ),
 
+    manage:
+        parseUserIds(
+            process.env.STAFF_USER_IDS
+        ),
+
     stats:
         parseUserIds(
             process.env.STAFF_USER_IDS

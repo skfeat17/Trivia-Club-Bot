@@ -23,7 +23,7 @@ const {
 } = require("./questionManager");
 
 const {
-    generateReward,
+    randomInt,
 } = require("../utils/random");
 
 const {
@@ -39,6 +39,7 @@ const {
 const {
     createPaymentTransaction,
 } = require("./paymentService");
+const { getTriviaConfig } = require("./manage");
 
 
 /*
@@ -165,7 +166,7 @@ async function handleTriviaStartButton(
         );
 
         console.log(
-            `🎲 TRIVIA QUESTION SENT | User: ${interaction.user.id} | Game: ${question.game} | Question: ${question.id}`
+            `🎲 TRIVIA QUESTION SENT | User: ${interaction.user.id} | Game: ${question.game} | Question: ${question.id} | Correct Answer: ${JSON.stringify(question.options[question.correctAnswer])}`
         );
 
         return interaction.editReply({
@@ -320,6 +321,9 @@ async function handleTriviaAnswer(
     const question =
         attempt.question;
 
+    const selectedAnswer =
+        question.options[selectedIndex];
+
     const correct =
         selectedIndex === question.correctAnswer;
 
@@ -398,7 +402,7 @@ async function handleTriviaAnswer(
 
 
         console.log(
-            `❌ TRIVIA INCORRECT | User: ${interaction.user.id} | Cooldown: NOT STARTED`
+            `❌ TRIVIA INCORRECT | User: ${interaction.user.id} | Answer: ${JSON.stringify(selectedAnswer)} | Cooldown: NOT STARTED`
         );
 
         return;
@@ -428,11 +432,14 @@ async function handleTriviaAnswer(
     |--------------------------------------------------------------------------
     */
 
+    const config = await getTriviaConfig();
+    const cooldownSeconds = randomInt(config.cooldown.min, config.cooldown.max);
     if (!cooldownImmune) {
         try {
             await startCooldown(
                 "trivia",
-                interaction.user.id
+                interaction.user.id,
+                cooldownSeconds
             );
         } catch (error) {
             console.error(
@@ -448,8 +455,7 @@ async function handleTriviaAnswer(
     |--------------------------------------------------------------------------
     */
 
-    const reward =
-        generateReward();
+    const reward = randomInt(config.reward.min, config.reward.max);
 
 
     /*
@@ -535,7 +541,7 @@ async function handleTriviaAnswer(
     */
 
     console.log(
-        `🏆 TRIVIA CORRECT | User: ${interaction.user.id} | Reward: ${reward} Mora | Cooldown Immune: ${cooldownImmune}`
+        `🏆 TRIVIA CORRECT | User: ${interaction.user.id} | Answer: ${JSON.stringify(selectedAnswer)} | Reward: ${reward} Mora | Cooldown Immune: ${cooldownImmune}`
     );
 }
 

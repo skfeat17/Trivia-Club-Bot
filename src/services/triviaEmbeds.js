@@ -5,17 +5,31 @@ const {
     ButtonStyle,
 } = require("discord.js");
 
-function permanentTriviaEmbed() {
+const EMOJI = {
+    nitro: "<a:nitro:1504293035813634218>",
+    mora: "<:mora:1503931162525962333>",
+    loading: "<a:kittyDance:1518644298353213540>",
+    robux: "<:robux:1504292492932022415>",
+    primogem: "<:primogem:1503936906541400154>",
+    pain: "<:whatAPain:1541806168748597348>",
+    hellmage: "<a:hellmage:1534611091471208529>",
+    excited: "<a:excited:1533721647549382867>",
+    ayakaCelebration: "<:Ayaka_Celebration:673015566201651230>",
+    paimonLove: "<a:paimonLove:1534611100924903626>",
+};
+
+function permanentTriviaEmbed({ rewardMin = 20, rewardMax = 50, theme = "normal" } = {}) {
+    const christmas = theme === "christmas";
     return new EmbedBuilder()
         .setTitle(
-            "🎭 Pierro — Permanent Trivia"
+            christmas ? `${EMOJI.hellmage} Pierro — Christmas Trivia` : `${EMOJI.nitro} Pierro — Permanent Trivia`
         )
         .setDescription(
-            "Test your knowledge across **Genshin Impact**, **Honkai: Star Rail**, **Wuthering Waves**, **Zenless Zone Zero**, and **Pokémon**.\n\n" +
-            "Click the button below to receive one trivia question.\n\n" +
-            "⏳ **Cooldown:** 24 hours\n" +
-            "💰 **Reward:** 20–50 Mora for a correct answer\n\n" +
-            "❌ Incorrect answers receive no Mora."
+            (christmas
+                ? "Celebrate the season with trivia across **Genshin Impact**, **Honkai: Star Rail**, **Wuthering Waves**, **Zenless Zone Zero**, and **Pokémon**.\n\n"
+                : "Test your knowledge across **Genshin Impact**, **Honkai: Star Rail**, **Wuthering Waves**, **Zenless Zone Zero**, and **Pokémon**.\n\n") +
+            `${EMOJI.primogem} **Reward:** ${rewardMin}–${rewardMax} ${EMOJI.mora} Mora for a correct answer\n\n` +
+            `${EMOJI.pain} Incorrect answers receive no Mora.`
         )
         .setFooter({
             text:
@@ -33,7 +47,7 @@ function permanentTriviaRow() {
                 .setLabel(
                     "What's My Trivia Today?"
                 )
-                .setEmoji("🎲")
+                .setEmoji({ name: "excited", id: "1533721647549382867", animated: true })
                 .setStyle(
                     ButtonStyle.Primary
                 )
@@ -45,11 +59,11 @@ function questionEmbed(
 ) {
     return new EmbedBuilder()
         .setTitle(
-            `🎭 ${question.game} Trivia`
+            `${EMOJI.loading} ${question.game} Trivia`
         )
         .setDescription(
             `### ${question.question}\n\n` +
-            "Choose an answer below.\n" +
+            `${EMOJI.robux} Choose an answer below.\n` +
             "Your 24h cooldown starts when you answer."
         );
 }
@@ -72,11 +86,11 @@ function resultEmbed(
                 0x57F287
             )
             .setTitle(
-                `🎭 ${question.game} Trivia — Correct!`
+                `${EMOJI.ayakaCelebration} ${question.game} Trivia — Correct!`
             )
             .setDescription(
                 `${question.question}\n\n` +
-                `✅ **Correct!** You earned **${reward} Mora**.`
+                `${EMOJI.paimonLove} **Correct!** You earned **${reward} ${EMOJI.mora} Mora**.`
             )
             .addFields({
                 name:
@@ -84,7 +98,7 @@ function resultEmbed(
                 value:
                     question.explanation,
             }).setFooter({
-                text: "💳 Payment staff have been notified. Please wait for your payment!",
+                text: `🏧 Payment staff have been notified. Please wait for your payment!`,
             });;
     } else {
         embed
@@ -92,11 +106,11 @@ function resultEmbed(
                 0xED4245
             )
             .setTitle(
-                `🎭 ${question.game} Trivia — Incorrect`
+                `${EMOJI.pain} ${question.game} Trivia — Incorrect`
             )
             .setDescription(
                 `${question.question}\n\n` +
-                "❌ **Incorrect.** No Mora reward this time."
+                `${EMOJI.pain} **Incorrect.** No Mora reward this time.`
             )
             .addFields(
                 {

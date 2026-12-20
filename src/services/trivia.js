@@ -20,6 +20,7 @@ const {
     permanentTriviaEmbed,
     permanentTriviaRow,
 } = require("./triviaEmbeds");
+const { getTriviaConfig, setTriviaRange } = require("./manage");
 
 const {
     POOL_SIZE,
@@ -61,15 +62,33 @@ const triviaCommand =
                 .setRequired(true)
                 .addChoices(
                     {
-                        name: "start",
-                        value: "start",
+                    name: "start",
+                    value: "start",
+                },
+                {
+                    name: "post normal",
+                    value: "post_normal",
+                },
+                {
+                    name: "post christmas",
+                    value: "post_christmas",
                     },
                     {
                         name: "kill",
                         value: "kill",
                     }
                 )
-        );
+        )
+        .addIntegerOption(option => option
+            .setName("rewards_min")
+            .setDescription("Minimum Mora reward for a correct answer.")
+            .setMinValue(1)
+            .setRequired(false))
+        .addIntegerOption(option => option
+            .setName("rewards_max")
+            .setDescription("Maximum Mora reward for a correct answer.")
+            .setMinValue(1)
+            .setRequired(false));
 
 
 // ============================================================
@@ -125,17 +144,36 @@ async function handleTriviaCommand(
                 true
             );
 
+        const rewardsMin = interaction.options.getInteger("rewards_min");
+        const rewardsMax = interaction.options.getInteger("rewards_max");
+        const posting = ["start", "post_normal", "post_christmas"].includes(action);
+        if (posting && ((rewardsMin === null) !== (rewardsMax === null))) {
+            return interaction.editReply({
+                content: "Provide both `rewards_min` and `rewards_max`, or leave both empty to keep the current range.",
+                embeds: [], components: [],
+            });
+        }
+        if (posting && rewardsMin !== null && rewardsMin > rewardsMax) {
+            return interaction.editReply({
+                content: "`rewards_min` must be less than or equal to `rewards_max`.",
+                embeds: [], components: [],
+            });
+        }
+
 
         // --------------------------------------------------------
         // START
         // --------------------------------------------------------
 
-        if (
-            action === "start"
-        ) {
+        if (posting) {
+
+            if (rewardsMin !== null) {
+                await setTriviaRange("reward", rewardsMin, rewardsMax);
+            }
 
             await startTrivia(
-                interaction
+                interaction,
+                action === "post_christmas" ? "christmas" : "normal"
             );
 
             return;
@@ -247,7 +285,8 @@ async function handleTriviaCommand(
 // ============================================================
 
 async function startTrivia(
-    interaction
+    interaction,
+    theme = "normal"
 ) {
 
     console.log(
@@ -265,40 +304,6 @@ async function startTrivia(
 
     try {
 
-        // --------------------------------------------------------
-        // CHECK CURRENT PANEL
-        // --------------------------------------------------------
-
-        const existingPanel =
-            await getPanel();
-
-
-        if (existingPanel) {
-
-            console.log(
-                "⚠️ TRIVIA ALREADY ACTIVE"
-            );
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | The interaction has already been deferred by
-            | handleTriviaCommand().
-            |--------------------------------------------------------------------------
-            */
-
-            await interaction.editReply({
-                content:
-                    "⚠️ Permanent Trivia is already active.",
-                embeds: [],
-                components: [],
-            });
-
-            return;
-        }
-
-
-        // --------------------------------------------------------
         // DISTRIBUTED START LOCK
         // --------------------------------------------------------
 
@@ -324,28 +329,6 @@ async function startTrivia(
         }
 
 
-        // --------------------------------------------------------
-        // DOUBLE CHECK AFTER LOCK
-        // --------------------------------------------------------
-
-        const activeAfterLock =
-            await getPanel();
-
-
-        if (activeAfterLock) {
-
-            await interaction.editReply({
-                content:
-                    "⚠️ Permanent Trivia is already active.",
-                embeds: [],
-                components: [],
-            });
-
-            return;
-        }
-
-
-        // --------------------------------------------------------
         // QUESTION POOL
         // --------------------------------------------------------
 
@@ -375,13 +358,18 @@ async function startTrivia(
         //
         // --------------------------------------------------------
 
+        const config = await getTriviaConfig();
         const message =
             await interaction.editReply({
 
                 content: "",
 
                 embeds: [
-                    permanentTriviaEmbed(),
+                    permanentTriviaEmbed({
+                        rewardMin: config.reward.min,
+                        rewardMax: config.reward.max,
+                        theme,
+                    }),
                 ],
 
                 components: [
