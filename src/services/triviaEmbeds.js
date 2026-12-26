@@ -33,7 +33,7 @@ function permanentTriviaEmbed({ rewardMin = 20, rewardMax = 50, theme = "normal"
         )
         .setFooter({
             text:
-                "Permanent Trivia • One attempt every 24 hours.",
+                "Permanent Trivia • One attempt every  hours.",
         });
 }
 

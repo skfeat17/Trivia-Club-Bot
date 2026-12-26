@@ -20,6 +20,8 @@ const {
     getParticipantCount,
     getPreviousWinnerId,
     setPreviousWinnerId,
+    getLastCompletedGiveawayId,
+    setLastCompletedGiveawayId,
     acquireGiveawayLock,
     releaseGiveawayLock,
 } = require("./giveawayRedis");
@@ -571,6 +573,7 @@ async function endGiveaway(
         current.finishedAt = Date.now();
 
         await saveGiveaway(current);
+        await setLastCompletedGiveawayId(current.id);
 
         if (winnerId) {
             await setPreviousWinnerId(winnerId);
@@ -695,6 +698,59 @@ async function handleGiveawayCommand(interaction) {
             );
         }
         // On success, showWinner() has already edited this public response.
+        return;
+    }
+
+    if (action === "reroll") {
+        const giveawayId = await getLastCompletedGiveawayId();
+
+        if (!giveawayId) {
+            await interaction.editReply(
+                "ℹ️ There is no completed giveaway to reroll."
+            );
+            return;
+        }
+
+        const locked = await acquireGiveawayLock();
+        if (!locked) {
+            await interaction.editReply(
+                "⚠️ Another giveaway operation is currently running. Try again shortly."
+            );
+            return;
+        }
+
+        let rerolledGiveaway = null;
+        try {
+            const giveaway = await getGiveaway(giveawayId);
+            if (!giveaway || giveaway.status !== "completed") {
+                await interaction.editReply("⚠️ The most recent giveaway could not be found.");
+                return;
+            }
+
+            const participants = await getParticipants(giveawayId);
+            if (participants.length === 0) {
+                await interaction.editReply("ℹ️ There were no participants to reroll.");
+                return;
+            }
+
+            const eligible = participants.length > 1
+                ? participants.filter(id => id !== giveaway.winnerId)
+                : participants;
+            const winnerId = eligible[crypto.randomInt(0, eligible.length)];
+            giveaway.previousWinnerId = giveaway.winnerId || null;
+            giveaway.winnerId = winnerId;
+            giveaway.rerolledAt = Date.now();
+            giveaway.rerollCount = (giveaway.rerollCount || 0) + 1;
+            await saveGiveaway(giveaway);
+            await setPreviousWinnerId(winnerId);
+            rerolledGiveaway = giveaway;
+        } finally {
+            await releaseGiveawayLock();
+        }
+
+        if (rerolledGiveaway) {
+            await showWinner(interaction.client, rerolledGiveaway, interaction);
+        }
     }
 }
 
@@ -741,11 +797,12 @@ const giveawayCommand = new SlashCommandBuilder()
     .addStringOption(option =>
         option
             .setName("action")
-            .setDescription("Start or end the giveaway.")
+            .setDescription("Start, end, or reroll the latest giveaway.")
             .setRequired(true)
             .addChoices(
                 { name: "start", value: "start" },
-                { name: "end", value: "end" }
+                { name: "end", value: "end" },
+                { name: "reroll", value: "reroll" }
             )
     )
     .addStringOption(option =>

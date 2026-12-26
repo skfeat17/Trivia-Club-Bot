@@ -14,6 +14,7 @@ const redis = new Redis({
 const ACTIVE_KEY = "pierro:giveaway:active";
 const LOCK_KEY = "pierro:giveaway:lock";
 const PREVIOUS_WINNER_KEY = "pierro:giveaway:previousWinner";
+const LAST_COMPLETED_KEY = "pierro:giveaway:lastCompleted";
 
 const giveawayKey = (id) => `pierro:giveaway:${id}`;
 const participantsKey = (id) => `pierro:giveaway:${id}:participants`;
@@ -77,6 +78,14 @@ async function setPreviousWinnerId(userId) {
     }
 }
 
+async function getLastCompletedGiveawayId() {
+    return await redis.get(LAST_COMPLETED_KEY);
+}
+
+async function setLastCompletedGiveawayId(id) {
+    await redis.set(LAST_COMPLETED_KEY, id);
+}
+
 // ============================================================
 // LOCK
 // ============================================================
@@ -116,6 +125,8 @@ module.exports = {
 
     getPreviousWinnerId,
     setPreviousWinnerId,
+    getLastCompletedGiveawayId,
+    setLastCompletedGiveawayId,
 
     acquireGiveawayLock,
     releaseGiveawayLock,
