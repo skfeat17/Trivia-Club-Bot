@@ -79,7 +79,42 @@ async function setPreviousWinnerId(userId) {
 }
 
 async function getLastCompletedGiveawayId() {
-    return await redis.get(LAST_COMPLETED_KEY);
+    const savedId = await redis.get(LAST_COMPLETED_KEY);
+    if (savedId) return savedId;
+
+    // Find giveaways completed before the latest-completed pointer existed.
+    let cursor = "0";
+    const giveawayIds = [];
+    do {
+        const [nextCursor, keys] = await redis.scan(cursor, {
+            match: "pierro:giveaway:*",
+            count: 100,
+        });
+        cursor = nextCursor;
+        for (const key of keys) {
+            const match = key.match(/^pierro:giveaway:([^:]+)$/);
+            if (match) giveawayIds.push(match[1]);
+        }
+    } while (cursor !== "0");
+
+    const giveaways = await Promise.all(
+        giveawayIds.map(id => redis.get(giveawayKey(id)))
+    );
+    let latest = null;
+    for (const giveaway of giveaways) {
+        if (
+            giveaway?.status === "completed" &&
+            (!latest || (giveaway.finishedAt || 0) > (latest.finishedAt || 0))
+        ) {
+            latest = giveaway;
+        }
+    }
+
+    if (latest) {
+        await redis.set(LAST_COMPLETED_KEY, latest.id);
+        return latest.id;
+    }
+    return null;
 }
 
 async function setLastCompletedGiveawayId(id) {
